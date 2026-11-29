@@ -146,4 +146,5 @@ a vulnerability.
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE). yadokari is free and always will be; if you'd like to say thanks,
+there's a [Ko-fi](https://ko-fi.com/justindotmatrx).
