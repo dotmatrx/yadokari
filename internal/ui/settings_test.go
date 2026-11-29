@@ -251,6 +251,12 @@ func TestFieldNamesMatchConfig(t *testing.T) {
 	}
 }
 
+func TestGlyphSizesMatchConfig(t *testing.T) {
+	if strings.Join(GlyphSizes, ",") != strings.Join(config.GlyphSizes, ",") {
+		t.Errorf("ui.GlyphSizes %v, config.GlyphSizes %v", GlyphSizes, config.GlyphSizes)
+	}
+}
+
 func TestThemeWithColours(t *testing.T) {
 	th := themeYadokari.WithColours(config.Colours{Kanji: "#112233", Line: "7", Ink: "#000000"})
 	if r, g, b, _ := th.Kanji.RGBA(); r>>8 != 0x11 || g>>8 != 0x22 || b>>8 != 0x33 {

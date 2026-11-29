@@ -297,6 +297,7 @@ func setupDisplay(cfg config.Config, gfxTier string) (display, error) {
 	ui.SetTheme(th)
 	ui.SetBackground(d.bg)
 	ui.SetFieldStyle(cmp.Or(cfg.Display.Field, ui.DefaultFieldStyle)) // validated on load
+	ui.SetGlyphSize(cmp.Or(cfg.Display.GlyphSize, ui.DefaultGlyphSize))
 	if d.tier == gfx.Kitty {
 		d.cellW, d.cellH = gfx.CellSize(probe)
 	}

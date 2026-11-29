@@ -114,6 +114,7 @@ func settingsRows(cfg config.Config, flags settingFlags, prefs *wk.Preferences, 
 	d := cfg.Display
 	file("display.theme", d.Theme, "yadokari", d.Theme == "")
 	file("display.field", d.Field, "block", d.Field == "")
+	file("display.glyph_size", d.GlyphSize, "large", d.GlyphSize == "")
 	file("display.background", d.Background, "auto", d.Background == "")
 	switch {
 	case flags.gfx != "":

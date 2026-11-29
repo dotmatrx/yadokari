@@ -554,3 +554,41 @@ func TestResizeSendsGlyphUpload(t *testing.T) {
 		t.Errorf("resize: the new-size upload was not sent; got %q", raw.String())
 	}
 }
+
+// TestGlyphSizesKeepTheCursorInTheBox: at every glyph size and window
+// size, the cursor sits just after the typed text in the answer box, and a
+// medium or small field lines up with the box.
+func TestGlyphSizesKeepTheCursorInTheBox(t *testing.T) {
+	defer SetGlyphSize(DefaultGlyphSize)
+	for _, gs := range GlyphSizes {
+		if !SetGlyphSize(gs) {
+			t.Fatalf("SetGlyphSize(%q) refused", gs)
+		}
+		for _, sz := range [][2]int{{100, 30}, {80, 24}, {200, 56}} {
+			h := newHarness(t)
+			h.send(tea.WindowSizeMsg{Width: sz[0], Height: sz[1]})
+			h.key("r")
+			first := string([]rune(h.answerFor())[:1])
+			h.key(first)
+			c := h.app.review.Cursor()
+			if c == nil {
+				t.Fatalf("%s %v: no cursor", gs, sz)
+			}
+			lines := strings.Split(h.screen(), "\n")
+			if len(lines) != sz[1] {
+				t.Fatalf("%s %v: %d lines, want %d", gs, sz, len(lines), sz[1])
+			}
+			fw := ansi.StringWidth(first)
+			if got := ansi.Cut(lines[c.Y], c.X-fw, c.X); got != first {
+				t.Errorf("%s %v: cursor (%d,%d) follows %q, want %q:\n%s", gs, sz, c.X, c.Y, got, first, h.screen())
+			}
+			left, _ := answerBox(sz[0])
+			if gs != glyphLarge && !strings.HasPrefix(ansi.Cut(lines[c.Y-3], left, left+1), "▙") {
+				t.Errorf("%s %v: the field's bottom should start at column %d, above the box:\n%s", gs, sz, left, h.screen())
+			}
+		}
+	}
+	if SetGlyphSize("huge") {
+		t.Error("SetGlyphSize accepted an unknown size")
+	}
+}

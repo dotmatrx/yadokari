@@ -32,7 +32,7 @@ Use `just` (no Makefile):
   (`--seed`, `ui.Deps.Seed`), same output every run, for the product site's `just screens`;
   `--font` takes a comma-separated list. Screens:
   `dashboard`, `review`, `review-reading`, `review-wrong`, `summary`, `item`, `item-vocab`, `lesson`. Use it to iterate on
-  layout; `--font=NAME|all` draws glyphs in each roulette font; `--theme=NAME|all` each theme; `--field=STYLE` a glyph field style (`ui.FieldStyles`); `--background=light` the light themes on a light pane; `--fixtures=DIR` uses a recording (personal data: never publish that).
+  layout; `--font=NAME|all` draws glyphs in each roulette font; `--theme=NAME|all` each theme; `--field=STYLE` a glyph field style (`ui.FieldStyles`); `--glyph-size=NAME|all` the review glyph sizes (`ui.GlyphSizes`), with `--seed` for the same question in each; `--background=light` the light themes on a light pane; `--fixtures=DIR` uses a recording (personal data: never publish that).
 - `just icons` — render `docs/images/icon.svg` to PNGs in `docs/images/icons/` (16–1024 px;
   needs `rsvg-convert`, from `librsvg2-tools`). Edit the SVG, then rerun it.
 - `just social-card` — render `docs/images/social-card.svg` to the 1280×640 GitHub social
@@ -146,7 +146,9 @@ mock server (`internal/wkmock`, `just dev`).
   badge comes from App's `shared` state), key/status bar on the bottom, rounded `panel`s in ANSI 8
   grey, no painted backgrounds; glyph fields are the terminal background in a half-block
   frame of the type colour by default (`field.go`; `display.field` picks `fill`, the old
-  solid block, or another frame)): dashboard (from the store, sync in
+  solid block, or another frame; `display.glyph_size` sizes the review field, `glyphsize.go`:
+  `large` the full-width band, `medium`/`small` a card the answer box's width, the column a
+  third of the way down)): dashboard (from the store, sync in
   the background via a channel), review (session + IME + answer + gfx; snapshot saved
   after every answer; completions → outbox → `wksync.Uploader`; `reviews.lightning`
   skips the graded screen after an exact correct answer, with a ✓ line instead;

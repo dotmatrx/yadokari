@@ -150,7 +150,9 @@ type Display struct {
 	Gfx   string `toml:"gfx"`   // see GfxTiers; "" = "auto"
 	Theme string `toml:"theme"` // see ThemeNames; "" = "yadokari"
 	Field string `toml:"field"` // glyph field style, see FieldNames; "" = "block"
-	Font  string `toml:"font"`  // a font file; "" = discovered
+	// GlyphSize is how large reviews draw the glyph: see GlyphSizes; "" = "large".
+	GlyphSize string `toml:"glyph_size"`
+	Font      string `toml:"font"` // a font file; "" = discovered
 	// Background is the terminal's background: see Backgrounds; "" = "auto".
 	Background string `toml:"background"`
 	// Roulette draws each review question in a random Japanese font.
@@ -168,6 +170,7 @@ var (
 	Backgrounds  = []string{"auto", "dark", "light"}
 	ThemeNames   = []string{"yadokari", "wanikani", "blackbox", "terminal", "high-contrast"} // ui.Themes; a test keeps them in step
 	FieldNames   = []string{"block", "fill", "thick", "rails", "corners"}                    // ui.FieldStyles; a test keeps them in step
+	GlyphSizes   = []string{"large", "medium", "small"}                                      // ui.GlyphSizes; a test keeps them in step
 )
 
 // Load reads config.toml. A missing file gives the zero Config.
@@ -209,6 +212,7 @@ func (c Config) validate() error {
 		{"display.gfx", c.Display.Gfx, GfxTiers},
 		{"display.theme", c.Display.Theme, ThemeNames},
 		{"display.field", c.Display.Field, FieldNames},
+		{"display.glyph_size", c.Display.GlyphSize, GlyphSizes},
 		{"display.background", c.Display.Background, Backgrounds},
 	} {
 		if e.val != "" && !slices.Contains(e.allowed, e.val) {

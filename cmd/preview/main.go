@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"image/color"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -56,11 +57,12 @@ func run() error {
 	sizesFlag := flag.String("size", "", "comma-separated WxH sizes (default: the terminal's size; 120x36,80x24 for --html)")
 	fixtures := flag.String("fixtures", "", "recording directory to use instead of demo data (personal data: don't publish)")
 	htmlOut := flag.String("html", "", "write an HTML gallery to this file instead of drawing in the terminal")
-	seedFlag := flag.Uint64("seed", 1, "with --html-dir: the review session's seed, which picks the questions shown")
+	seedFlag := flag.Uint64("seed", 1, "the review session's seed, which picks the questions shown (with --html-dir: 1 unless set; else random unless set)")
 	htmlDir := flag.String("html-dir", "", "write each screen as an HTML fragment (a <pre>) into this directory, from fixed demo data (same output every run): for the product site")
 	gfxFlag := flag.String("gfx", "auto", "graphics tier in the terminal: auto, kitty or plain")
 	bgFlag := flag.String("background", "dark", "the terminal background to draw for: dark or light (light themes; a light gallery)")
 	fieldFlag := flag.String("field", "", "glyph field style: "+strings.Join(ui.FieldStyles, ", ")+` (default: `+ui.DefaultFieldStyle+`)`)
+	glyphFlag := flag.String("glyph-size", "", "review glyph size: "+strings.Join(ui.GlyphSizes, ", ")+` or "all" for each in turn (default: `+ui.DefaultGlyphSize+`)`)
 	themeFlag := flag.String("theme", "", `colour theme: a name (wanikani, yadokari), or "all" for each in turn (default: wanikani)`)
 	fontFlag := flag.String("font", "", `glyph font as the roulette would show it: font files or installed family names, comma-separated, or "all" for each installed Japanese font in turn`)
 	screens, err := parseArgs(flag.CommandLine, os.Args[1:])
@@ -89,6 +91,11 @@ func run() error {
 		// Fixed inputs: regenerating changes the files only if the UI did.
 		now, loc, seed = time.Date(2026, 11, 24, 9, 0, 0, 0, time.UTC), time.UTC, *seedFlag
 	}
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "seed" {
+			seed = *seedFlag // the same questions in every pane
+		}
+	})
 	data := wkmock.DemoData(now)
 	if *fixtures != "" {
 		if data, err = wkmock.LoadDir(*fixtures); err != nil {
@@ -126,6 +133,17 @@ func run() error {
 	if *fieldFlag != "" && !ui.SetFieldStyle(*fieldFlag) {
 		return fmt.Errorf("no field style %q (want one of %s)", *fieldFlag, strings.Join(ui.FieldStyles, ", "))
 	}
+	glyphSizes := []string{ui.DefaultGlyphSize}
+	switch *glyphFlag {
+	case "":
+	case "all":
+		glyphSizes = ui.GlyphSizes
+	default:
+		if !slices.Contains(ui.GlyphSizes, *glyphFlag) {
+			return fmt.Errorf("no glyph size %q (want one of %s)", *glyphFlag, strings.Join(ui.GlyphSizes, ", "))
+		}
+		glyphSizes = []string{*glyphFlag}
+	}
 	if *bgFlag != "dark" && *bgFlag != "light" {
 		return fmt.Errorf("--background: want dark or light, not %q", *bgFlag)
 	}
@@ -148,54 +166,63 @@ func run() error {
 	var shots []shot
 	for _, sz := range sizes {
 		for _, screen := range screens {
-			for _, th := range themes {
-				th = th.ForBackground(light)
-				if th.UsesPalette() {
-					th = th.InkFor(previewPalette(asHTML), false)
-				}
-				ui.SetTheme(th)
-				for _, f := range fonts {
-					// A fresh store each time: review previews queue reviews.
-					st, err := loadStore(ctx, data, now)
-					if err != nil {
-						return err
+			for _, gs := range glyphSizes {
+				ui.SetGlyphSize(gs)
+				for _, th := range themes {
+					th = th.ForBackground(light)
+					if th.UsesPalette() {
+						th = th.InkFor(previewPalette(asHTML), false)
 					}
-					deps := ui.Deps{Store: st, Now: func() time.Time { return now }, Location: loc, Endpoint: "mock demo", Seed: seed}
-					if htmlImages {
-						// Each screen carries its own images (kitty uploads,
-						// which the gallery turns into <img>).
-						renderer = gfx.New(gfx.Kitty, htmlCellW, htmlCellH)
-					}
-					rd := ui.ReviewDeps{Renderer: renderer, Font: f}
-					if *fontFlag != "" {
-						rd.Roulette = glyph.PoolOf(f)
-					}
-					out, err := ui.Preview(ctx, deps, rd, screen, sz.w, sz.h)
-					st.Close()
-					if err != nil {
-						return fmt.Errorf("%s at %s: %w", screen, sz, err)
-					}
-					label := screen
-					if len(themes) > 1 || *themeFlag != "" {
-						label += " · " + th.Name
-					}
-					if htmlImages {
-						out = renderer.Flush() + out
-					}
-					name := screen
-					if *fontFlag != "" && f != nil {
-						name += "-" + slug(f.Family)
-					}
-					if len(themes) > 1 {
-						name += "-" + th.Name
-					}
-					if *fieldFlag != "" {
-						name += "-field-" + *fieldFlag
-					}
-					shots = append(shots, shot{screen: label, name: name, size: sz, ansi: out})
-					if !asHTML {
-						fmt.Print(renderer.Flush())
-						fmt.Printf("\x1b[2m── %s %s %s\x1b[m\n%s\n", label, sz, strings.Repeat("─", max(sz.w-len(label)-len(sz.String())-5, 0)), out)
+					ui.SetTheme(th)
+					for _, f := range fonts {
+						// A fresh store each time: review previews queue reviews.
+						st, err := loadStore(ctx, data, now)
+						if err != nil {
+							return err
+						}
+						deps := ui.Deps{Store: st, Now: func() time.Time { return now }, Location: loc, Endpoint: "mock demo", Seed: seed}
+						if htmlImages {
+							// Each screen carries its own images (kitty uploads,
+							// which the gallery turns into <img>).
+							renderer = gfx.New(gfx.Kitty, htmlCellW, htmlCellH)
+						}
+						rd := ui.ReviewDeps{Renderer: renderer, Font: f}
+						if *fontFlag != "" {
+							rd.Roulette = glyph.PoolOf(f)
+						}
+						out, err := ui.Preview(ctx, deps, rd, screen, sz.w, sz.h)
+						st.Close()
+						if err != nil {
+							return fmt.Errorf("%s at %s: %w", screen, sz, err)
+						}
+						label := screen
+						if len(themes) > 1 || *themeFlag != "" {
+							label += " · " + th.Name
+						}
+						if *glyphFlag != "" {
+							label += " · glyph " + gs
+						}
+						if htmlImages {
+							out = renderer.Flush() + out
+						}
+						name := screen
+						if *fontFlag != "" && f != nil {
+							name += "-" + slug(f.Family)
+						}
+						if len(themes) > 1 {
+							name += "-" + th.Name
+						}
+						if *fieldFlag != "" {
+							name += "-field-" + *fieldFlag
+						}
+						if *glyphFlag != "" {
+							name += "-glyph-" + gs
+						}
+						shots = append(shots, shot{screen: label, name: name, size: sz, ansi: out})
+						if !asHTML {
+							fmt.Print(renderer.Flush())
+							fmt.Printf("\x1b[2m── %s %s %s\x1b[m\n%s\n", label, sz, strings.Repeat("─", max(sz.w-len(label)-len(sz.String())-5, 0)), out)
+						}
 					}
 				}
 			}

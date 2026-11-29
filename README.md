@@ -97,7 +97,7 @@ Optional, in `~/.config/yadokari/config.toml`. Every key is described in
 [`docs/config.example.toml`](docs/config.example.toml): review order and session
 size, answer strictness, undo (Backspace after a typo), lesson batch size, autoplay,
 audio player and voice, graphics, fonts and font roulette, themes, glyph field
-styles and single colours. Unset settings follow your preferences on the WaniKani
+styles and sizes, and single colours. Unset settings follow your preferences on the WaniKani
 website.
 
 `yadokari --default-config` prints that file for the version you have, every

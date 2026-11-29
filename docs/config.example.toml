@@ -108,6 +108,12 @@
 # with the glyph in its text colour.
 # field = "block"
 
+# How large reviews (and lesson quizzes) draw the glyph: large (a band the full
+# width and half the height of the window, growing with it), medium or small (a
+# card as wide as the answer box, at most 12 or 8 rows tall, with the answer box
+# below it a third of the way down the screen).
+# glyph_size = "large"
+
 # Your terminal's background: auto (ask the terminal; most answer, and
 # COLORFGBG is checked if it doesn't), dark or light. On a light terminal the
 # yadokari, wanikani, blackbox and high-contrast themes use their light

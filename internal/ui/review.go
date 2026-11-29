@@ -557,10 +557,10 @@ func primaryMeaning(s wk.Subject) string {
 	return ""
 }
 
-// glyphSize is the glyph field: the full width, half the rows between
-// header and footer.
+// glyphSize is the glyph field's size (reviewField).
 func (r *Review) glyphSize() (cols, rows int) {
-	return max(r.width, 20), max((r.height-2)/2, 5)
+	_, cols, rows = reviewField(max(r.width, 40), max(r.height, 12))
+	return cols, rows
 }
 
 func (r *Review) source(it store.ReviewItem) gfx.Source {
@@ -641,13 +641,17 @@ func (r *Review) View() string {
 	}
 
 	var b []string
-	cols, rows := r.glyphSize()
+	gleft, cols, rows := reviewField(w, h)
 	bg := typeColour[it.Subject.Object]
 	cells, err := r.drawGlyph(it, cols, rows, bg)
 	if err != nil {
 		cells, _ = plainGlyph(r.source(it), cols, rows, bg)
 	}
-	b = append(b, cells, r.fontLine(it, w))
+	gindent := strings.Repeat(" ", gleft)
+	for _, line := range strings.Split(cells, "\n") {
+		b = append(b, gindent+line)
+	}
+	b = append(b, r.fontLine(it, w))
 
 	left, bw := answerBox(w)
 	indent := strings.Repeat(" ", left)
@@ -664,11 +668,14 @@ func (r *Review) View() string {
 	default:
 		b = append(b, "")
 	}
+	info := 0
 	if r.info {
 		for _, line := range strings.Split(r.infoPanel(q, it, bw), "\n") {
 			b = append(b, indent+line)
+			info++
 		}
 	}
+	b = append(make([]string, reviewTop(h, rows, info)), b...)
 	return frame(header, strings.Join(b, "\n"), footer, h)
 }
 
@@ -863,19 +870,24 @@ func (r *Review) infoPanel(q session.Question, it store.ReviewItem, width int) s
 // Cursor returns where the terminal cursor belongs (after the typed text),
 // or nil when not answering.
 func (r *Review) Cursor() *tea.Cursor {
-	q, _, ok := r.current()
+	q, it, ok := r.current()
 	if !ok || r.state != answering {
 		return nil
 	}
 	w := max(r.width, 40)
-	left, _ := answerBox(w)
+	left, bw := answerBox(w)
 	text, empty := r.inputText(q)
 	if empty {
 		text = "" // the cursor sits at the start of the placeholder
 	}
-	_, rows := r.glyphSize()
+	_, _, rows := reviewField(w, max(r.height, 12))
+	top := 0
+	if r.info {
+		top = strings.Count(r.infoPanel(q, it, bw), "\n") + 1
+	}
+	top = reviewTop(max(r.height, 12), rows, top)
 	x := left + 2 + lipgloss.Width(text) // border, space, then the text
-	y := 1 + rows + 1 + 1                // header, glyph, blank, box top
+	y := 1 + top + rows + 1 + 1          // header, space, glyph, blank, box top
 	c := tea.NewCursor(x, y)
 	c.Shape = tea.CursorBar
 	return c

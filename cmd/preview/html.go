@@ -122,7 +122,7 @@ figcaption { font-family: var(--mono); font-size: .8rem; color: var(--muted); }
   padding: 10px 12px; box-sizing: content-box; font-family: var(--mono); font-size: 13px; line-height: 1.32; white-space: pre; }
 .term .w { display: inline-block; width: 2ch; text-align: center; }
 .term .n { display: inline-block; white-space: pre; }
-.term .g { position: relative; } .term .g img { position: absolute; left: 0; top: 0; }
+.term .g { position: relative; } .term .g img { position: absolute; left: 0; top: 0; max-width: none; max-height: none; }
 .term .b { font-weight: 700; } .term .f { opacity: .55; } .term .u { text-decoration: underline; }
 </style>
 `
