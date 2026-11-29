@@ -23,6 +23,9 @@ type shot struct {
 // writeFragments writes each shot as dir/NAME.html: one <pre class="screen">
 // cols ch wide, with no page around it, for a site to include and style
 // (the .w, .n, .g, .b, .f and .u classes below). withSize adds -WxH to names.
+// Its newlines are written as &#10;, all on one line: a site that puts it
+// through Markdown would end the HTML at a blank line and show indented
+// lines after it (a centred card, say) as code.
 func writeFragments(dir string, shots []shot, withSize bool) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -32,7 +35,7 @@ func writeFragments(dir string, shots []shot, withSize bool) error {
 		if withSize {
 			name += "-" + s.size.String()
 		}
-		frag := fmt.Sprintf("<pre class=\"screen\" style=\"width:%dch\">%s</pre>\n", s.size.w, ansiToHTML(s.ansi))
+		frag := fmt.Sprintf("<pre class=\"screen\" style=\"width:%dch\">%s</pre>\n", s.size.w, strings.ReplaceAll(ansiToHTML(s.ansi), "\n", "&#10;"))
 		if err := os.WriteFile(filepath.Join(dir, name+".html"), []byte(frag), 0o644); err != nil {
 			return err
 		}
